@@ -3155,11 +3155,28 @@ html, body {
     return Math.floor((b - a) / 86400000);
   }
 
+  function getWeekdayIndexISO(dateISO) {
+    var dISO = dateISO || getTodayISO();
+    var jsDay = new Date(dISO + 'T00:00:00').getDay(); // 0=周日, 1=周一..6=周六
+    return (jsDay + 6) % 7; // 0=周一 .. 4=周五 .. 6=周日
+  }
+
+  function getWeekdayNameISO(dateISO) {
+    return MealPlanner.DAY_NAMES[getWeekdayIndexISO(dateISO)];
+  }
+
   function getDayIndexInWeek(currentWeek, dateISO) {
-    if (!currentWeek || !currentWeek.startDate) return 0;
-    var diff = diffDaysISO(currentWeek.startDate, dateISO || getTodayISO());
-    if (diff < 0) return 0;
-    return diff % 7;
+    // 严格按现实日历周几映射（0=周一 .. 4=周五 .. 6=周日）
+    return getWeekdayIndexISO(dateISO || getTodayISO());
+  }
+
+  function getDateForWeekdayInWeek(currentWeek, weekdayIndex) {
+    if (!currentWeek || !currentWeek.startDate) return getTodayISO();
+    for (var i = 0; i < 7; i++) {
+      var dISO = Science.addDaysToISO(currentWeek.startDate, i);
+      if (getWeekdayIndexISO(dISO) === weekdayIndex) return dISO;
+    }
+    return currentWeek.startDate;
   }
 
   function getDaysElapsedInWeek(currentWeek, dateISO) {
@@ -3408,6 +3425,7 @@ html, body {
 
     for (var i = 0; i < 7; i++) {
       var dISO = Science.addDaysToISO(week.startDate, i);
+      var wdIdx = getWeekdayIndexISO(dISO);
       var s = computeDayCalorieSummary(state, dISO);
       var log = state.dailyLogs[dISO];
       var dayScore = 0;
@@ -3434,8 +3452,8 @@ html, body {
       }
 
       days.push({
-        dayIndex: i,
-        dayName: MealPlanner.DAY_NAMES[i],
+        dayIndex: wdIdx,
+        dayName: MealPlanner.DAY_NAMES[wdIdx],
         dateISO: dISO,
         intake: s.totalIntake,
         expenditure: s.totalExpenditure,
@@ -3619,9 +3637,10 @@ html, body {
 
     for (var i = 0; i < 7; i++) {
       var dISO = Science.addDaysToISO(week.startDate, i);
+      var wdIdx = getWeekdayIndexISO(dISO);
       var log = ensureDayLog(state, dISO);
-      var mealDay = week.mealPlan.days[i];
-      var workoutDay = week.workoutPlan.days[i];
+      var mealDay = week.mealPlan.days[wdIdx];
+      var workoutDay = week.workoutPlan.days[wdIdx];
 
       log.mealsChecked = { breakfast: true, lunch: true, dinner: true, snack: i % 2 === 0 };
       if (mode === 'plateau' && i === 5) {
@@ -3660,7 +3679,10 @@ html, body {
     GUIDE_CARDS: GUIDE_CARDS,
     getTodayISO: getTodayISO,
     diffDaysISO: diffDaysISO,
+    getWeekdayIndexISO: getWeekdayIndexISO,
+    getWeekdayNameISO: getWeekdayNameISO,
     getDayIndexInWeek: getDayIndexInWeek,
+    getDateForWeekdayInWeek: getDateForWeekdayInWeek,
     getDaysElapsedInWeek: getDaysElapsedInWeek,
     createEmptyDayLog: createEmptyDayLog,
     createInitialState: createInitialState,
@@ -4000,7 +4022,7 @@ html, body {
     }
 
     var titles = {
-      home: ['今日概览', '第 ' + state.currentWeek.weekNumber + ' 周'],
+      home: ['今日概览', Store.getTodayISO().slice(5) + ' ' + Store.getWeekdayNameISO(Store.getTodayISO()) + ' · 第 ' + state.currentWeek.weekNumber + ' 周'],
       plan: ['第 ' + state.currentWeek.weekNumber + ' 周计划', state.currentWeek.workoutPlan.phaseTitle],
       checkin: ['打卡与趋势', '周循环数据'],
       converter: ['食物热量换算', FoodDB.FOODS.length + '+ 食物库'],
@@ -4625,9 +4647,11 @@ html, body {
     var dayStrip =
       '<div class="day-strip">' +
       week.mealPlan.days.map(function (d, idx) {
+        var realDate = Store.getDateForWeekdayInWeek(week, idx).slice(5);
         return (
           '<button type="button" class="day-pill ' + (idx === dayIdx ? 'active' : '') + ' ' + (idx === todayIdx ? 'is-today' : '') + '" data-plan-day="' + idx + '">' +
           '  <div class="dp-name">' + d.dayName.replace('周', '') + '</div>' +
+          '  <div style="font-size:9.5px;opacity:' + (idx === dayIdx ? '0.9' : '0.65') + ';margin-top:1px" class="tabular">' + (idx === todayIdx ? '今天' : realDate) + '</div>' +
           '  <div class="dp-dot"></div>' +
           '</button>'
         );
@@ -4636,10 +4660,11 @@ html, body {
 
     if (ui.planSubTab === 'meal') {
       var mDay = week.mealPlan.days[dayIdx];
+      var mDate = Store.getDateForWeekdayInWeek(week, dayIdx).slice(5);
       return (
         seg + dayStrip +
         '<div class="progress-strip" style="padding:12px 16px">' +
-        '  <div><span style="font-size:18px;font-weight:800" class="tabular">' + mDay.totals.kcal + ' kcal</span><span class="sec-meta tabular" style="margin-left:8px">蛋 ' + mDay.totals.protein + 'g · 碳 ' + mDay.totals.carbs + 'g · 脂 ' + mDay.totals.fat + 'g</span></div>' +
+        '  <div><span style="font-size:18px;font-weight:800" class="tabular">' + mDay.totals.kcal + ' kcal</span><span class="sec-meta tabular" style="margin-left:8px">' + mDay.dayName + ' (' + mDate + ') · 蛋 ' + mDay.totals.protein + 'g · 碳 ' + mDay.totals.carbs + 'g</span></div>' +
         '  <span class="tag ' + (mDay.isTrainingDay ? 'tag-green' : 'tag-gray') + '">' + mDay.dayTag + '</span>' +
         '</div>' +
         '<div class="card">' +
@@ -5260,7 +5285,7 @@ html, body {
         weightKg: nw, heightCm: nh, hungerLevel: wd.hungerLevel, fatigueLevel: wd.fatigueLevel
       });
       state = res.state;
-      ui.selectedPlanDay = 0;
+      ui.selectedPlanDay = Store.getDayIndexInWeek(state.currentWeek, Store.getTodayISO());
       syncWeeklyDraftFromState();
       saveState();
       render();
