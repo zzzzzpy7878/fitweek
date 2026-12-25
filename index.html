@@ -1101,12 +1101,10 @@ html, body {
           <div class="mp-subtitle" id="topbarSubtitle">科学周循环减脂</div>
         </div>
         <div class="mp-capsule" aria-label="快捷入口">
+          <button class="capsule-btn" id="openEditProfileQuickBtn" title="修改初始个人信息" type="button" style="width:auto;padding:0 10px;font-size:11.5px;font-weight:700">改资料</button>
+          <span class="capsule-sep"></span>
           <button class="capsule-btn" id="openGuideQuickBtn" title="减脂锦囊" type="button" aria-label="减脂锦囊">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
-          </button>
-          <span class="capsule-sep"></span>
-          <button class="capsule-btn" id="openWeeklyQuickBtn" title="周复盘" type="button" aria-label="周复盘">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
           </button>
         </div>
       </header>
@@ -1546,6 +1544,78 @@ html, body {
     { id: 'gym', label: '健身房综合', desc: '器械力量 + 爬坡/椭圆机黄金减脂组合' }
   ];
 
+  // 科学年龄段分层策略（16-29 / 30-44 / 45-59 / 60+）
+  var AGE_TIERS = [
+    {
+      id: 'youth',
+      minAge: 16,
+      maxAge: 29,
+      label: '16-29岁 · 活力燃脂期',
+      shortLabel: '青年活力方案',
+      dietTag: '高蛋白快手 · 训练供能',
+      workoutTag: '复合力量 + 高效心肺',
+      dietFocus: '代谢活跃期：围绕训练安排优质复合碳水与高蛋白，兼顾减脂效率与饱满精力。',
+      workoutFocus: '每周 5 练，支持标准抗阻力量与代谢循环间歇，最大化提升体能与燃脂效率。',
+      maxDeficitCap: 720,
+      proteinBonus: 0,
+      forceKneeProtection: false,
+      calciumNote: ''
+    },
+    {
+      id: 'prime',
+      minAge: 30,
+      maxAge: 44,
+      label: '30-44岁 · 职场护肌抗炎期',
+      shortLabel: '职场护肌方案',
+      dietTag: '低GI稳糖 · 抗炎防疲劳',
+      workoutTag: '大肌群保代谢 + 体态核心',
+      dietFocus: '30+ 护肌抗压：强化抗炎 Omega-3 与低 GI 主食缓解午后犯困，足量蛋白防止代谢滑坡。',
+      workoutFocus: '每周 4-5 练，大肌群力量守住基础代谢，结合稳态有氧与肩颈核心改善久坐体态。',
+      maxDeficitCap: 600,
+      proteinBonus: 0.08,
+      forceKneeProtection: false,
+      calciumNote: ''
+    },
+    {
+      id: 'mature',
+      minAge: 45,
+      maxAge: 59,
+      label: '45-59岁 · 稳糖护关节期',
+      shortLabel: '中年稳糖护关节',
+      dietTag: '低钠控糖 · 高钙抗肌少',
+      workoutTag: '低冲击护膝 + 抗肌少力量',
+      dietFocus: '45+ 稳糖护骨：减少高盐外卖与生冷刺激，优先蒸煮炖、深海鱼/豆制品/奶类补钙保肌。',
+      workoutFocus: '自动启用零跳跃护膝模式，侧重下肢稳定、臀腿保肌力量与快走/椭圆机稳态心肺。',
+      maxDeficitCap: 460,
+      proteinBonus: 0.12,
+      forceKneeProtection: true,
+      calciumNote: '建议每日保证 300ml 奶制品或等量豆制品补钙护骨'
+    },
+    {
+      id: 'senior',
+      minAge: 60,
+      maxAge: 100,
+      label: '60+岁 · 银龄温和保肌期',
+      shortLabel: '银龄保肌温和方案',
+      dietTag: '温热易消化 · 高钙保肌',
+      workoutTag: '温和抗阻 + 防跌平衡健步',
+      dietFocus: '60+ 安全保肌：严格温和缺口防掉肌与低血糖，优选温热软烂、低盐高钙易消化鱼蛋豆奶餐。',
+      workoutFocus: '每周 3-4 次安全低冲击训练（靠墙静蹲/坐姿起身/平衡练习/健步走），全程零跳跃护心脑关节。',
+      maxDeficitCap: 340,
+      proteinBonus: 0.15,
+      forceKneeProtection: true,
+      calciumNote: '银龄减重首要原则是保肌防跌，务必保证每餐均有鱼蛋豆奶优质蛋白'
+    }
+  ];
+
+  function getAgeTier(age) {
+    var a = clamp(Math.round(Number(age) || 26), 16, 100);
+    for (var i = 0; i < AGE_TIERS.length; i++) {
+      if (a >= AGE_TIERS[i].minAge && a <= AGE_TIERS[i].maxAge) return AGE_TIERS[i];
+    }
+    return AGE_TIERS[1];
+  }
+
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
   }
@@ -1724,6 +1794,10 @@ html, body {
     var dietStyle = profile.dietStyle || 'balanced';
 
     var bmiInfo = calcBMI(weightKg, heightCm, gender);
+    var ageTier = getAgeTier(age);
+    if (ageTier.forceKneeProtection) {
+      bmiInfo = Object.assign({}, bmiInfo, { kneeProtection: true });
+    }
     var bodyComp = estimateBodyComposition(bmiInfo.bmi, age, gender, profile.waistCm, heightCm);
     var targetInfo = computeTargetWeight(weightKg, heightCm, gender, profile.customTargetKg);
     var bmr = calcBMR(weightKg, heightCm, age, gender);
@@ -1733,6 +1807,9 @@ html, body {
     var minSafeIntake = gender === 'male'
       ? Math.max(1500, Math.round(bmr * 0.92))
       : Math.max(1200, Math.round(bmr * 0.92));
+    if (ageTier.id === 'senior') {
+      minSafeIntake = Math.max(minSafeIntake, gender === 'male' ? 1550 : 1300);
+    }
 
     var rawDeficit = 0;
     var expectedWeeklyLossKg = 0;
@@ -1747,12 +1824,14 @@ html, body {
       rawDeficit = 0;
       expectedWeeklyLossKg = 0;
     } else {
-      var targetWeeklyKg = clamp(weightKg * pace.ratePerWeek, 0.25, 1.0);
+      var targetWeeklyKg = clamp(weightKg * pace.ratePerWeek, 0.25, ageTier.id === 'senior' ? 0.35 : (ageTier.id === 'mature' ? 0.55 : 1.0));
       if (planMode === 'recomp') {
         targetWeeklyKg = Math.min(targetWeeklyKg, 0.38);
       }
       rawDeficit = Math.round((targetWeeklyKg * KCAL_PER_KG_FAT) / 7);
-      rawDeficit = clamp(rawDeficit, pace.minDeficit, Math.min(pace.maxDeficit, Math.round(tdee * 0.25)));
+      var tierMaxDeficit = Math.min(pace.maxDeficit, ageTier.maxDeficitCap, Math.round(tdee * 0.25));
+      var tierMinDeficit = Math.min(pace.minDeficit, tierMaxDeficit);
+      rawDeficit = clamp(rawDeficit, tierMinDeficit, tierMaxDeficit);
       if (planMode === 'recomp') {
         rawDeficit = Math.min(rawDeficit, 380);
       }
@@ -1779,10 +1858,11 @@ html, body {
       ? 0
       : round1((actualDailyDeficit * 7) / KCAL_PER_KG_FAT);
 
-    // 三大宏量营养素配比（以目标体重/去脂体重基准保蛋白）
+    // 三大宏量营养素配比（以目标体重/去脂体重基准保蛋白，随年龄段强化防肌少）
     var refWeightForProtein = Math.min(weightKg, Math.max(targetInfo.finalTargetKg, bmiInfo.idealKg));
-    var proteinFactor = dietStyle === 'high_protein' ? 1.95 : (dietStyle === 'vegetarian' ? 1.55 : 1.75);
-    var proteinG = Math.round(clamp(refWeightForProtein * proteinFactor, 65, 195));
+    var baseProteinFactor = dietStyle === 'high_protein' ? 1.95 : (dietStyle === 'vegetarian' ? 1.55 : 1.75);
+    var proteinFactor = baseProteinFactor + (ageTier.proteinBonus || 0);
+    var proteinG = Math.round(clamp(refWeightForProtein * proteinFactor, 68, 195));
     var proteinKcal = proteinG * 4;
     if (proteinKcal > dailyCalorieTarget * 0.4) {
       proteinG = Math.round((dailyCalorieTarget * 0.36) / 4);
@@ -1818,18 +1898,21 @@ html, body {
       : 0;
 
     var explanations = [
-      '基础代谢 BMR = ' + bmr + ' kcal（Mifflin-St Jeor 临床公式）',
-      '每日总消耗 TDEE = ' + tdee + ' kcal（活动系数 ×' + activity.factor + '）',
+      '年龄分层：' + ageTier.label + '（' + ageTier.dietTag + ' / ' + ageTier.workoutTag + '）',
+      '基础代谢 BMR = ' + bmr + ' kcal，每日总消耗 TDEE = ' + tdee + ' kcal（×' + activity.factor + '）',
       planMode === 'maintain'
         ? '已触发健康保护：按维持热量 ' + dailyCalorieTarget + ' kcal 安排均衡塑形'
         : '每日科学缺口 ' + actualDailyDeficit + ' kcal（推荐摄入 ' + dailyCalorieTarget + ' kcal），预计每周稳步减脂约 ' + expectedWeeklyLossKg + ' kg',
-      hitSafetyFloor
-        ? '已自动启用代谢保护下限（≥ ' + minSafeIntake + ' kcal），防止过度节食导致掉发与代谢受损'
-        : '高蛋白 ' + proteinG + 'g/天 保护肌肉量，每日建议饮水 ' + waterGoalMl + ' ml'
+      ageTier.calciumNote
+        ? ageTier.calciumNote
+        : (hitSafetyFloor
+          ? '已自动启用代谢保护下限（≥ ' + minSafeIntake + ' kcal），防止过度节食导致代谢受损'
+          : '高蛋白 ' + proteinG + 'g/天 保护肌肉量，每日建议饮水 ' + waterGoalMl + ' ml')
     ];
 
     return {
       planMode: planMode,
+      ageTier: ageTier,
       weightKg: weightKg,
       heightCm: heightCm,
       age: age,
@@ -1876,6 +1959,8 @@ html, body {
     PACE_MODES: PACE_MODES,
     DIET_STYLES: DIET_STYLES,
     EQUIPMENT_MODES: EQUIPMENT_MODES,
+    AGE_TIERS: AGE_TIERS,
+    getAgeTier: getAgeTier,
     calcBMI: calcBMI,
     calcBMR: calcBMR,
     estimateBodyComposition: estimateBodyComposition,
@@ -2003,6 +2088,28 @@ html, body {
           { name: '无糖黑豆浆', grams: 300, cat: '乳品豆类' },
           { name: '原味巴旦木', grams: 12, cat: '蔬菜水果' }
         ]
+      },
+      {
+        id: 'bf_millet_egg_milk', name: '小米南瓜软粥 + 水煮蛋 + 温热低脂奶', styles: ['balanced', 'vegetarian'],
+        baseKcal: 370, p: 21, c: 47, f: 10, prepMin: 12, tags: ['暖胃易消化', '高钙保肌'],
+        tips: '温热软糯不刺激肠胃，搭配牛奶与鸡蛋同时补足钙和优质蛋白',
+        ingredients: [
+          { name: '小米南瓜杂粮粥', grams: 240, cat: '主食谷薯' },
+          { name: '水煮鸡蛋', grams: 55, cat: '肉蛋水产' },
+          { name: '低脂纯牛奶', grams: 250, cat: '乳品豆类' },
+          { name: '焯水菠菜', grams: 100, cat: '蔬菜水果' }
+        ]
+      },
+      {
+        id: 'bf_warm_oat_custard', name: '热牛奶核桃燕麦糊 + 嫩滑蒸蛋羹', styles: ['balanced', 'vegetarian', 'high_protein'],
+        baseKcal: 385, p: 23, c: 42, f: 13, prepMin: 10, tags: ['软嫩高钙', '护血管'],
+        tips: '燕麦煮成细腻热糊，配嫩蒸蛋羹与核桃碎，好吸收且升糖平稳',
+        ingredients: [
+          { name: '纯燕麦片', grams: 40, cat: '主食谷薯' },
+          { name: '低脂纯牛奶', grams: 250, cat: '乳品豆类' },
+          { name: '鸡蛋', grams: 110, cat: '肉蛋水产' },
+          { name: '原味核桃仁', grams: 10, cat: '蔬菜水果' }
+        ]
       }
     ],
     lunch: [
@@ -2115,6 +2222,28 @@ html, body {
           { name: '贝贝南瓜', grams: 180, cat: '主食谷薯' },
           { name: '油麦菜', grams: 200, cat: '蔬菜水果' }
         ]
+      },
+      {
+        id: 'ln_fish_tofu_stew', name: '清炖鳕鱼嫩豆腐煲 + 软糙米饭 + 白灼菠菜', styles: ['balanced', 'high_protein', 'low_carb'],
+        baseKcal: 510, p: 40, c: 52, f: 14, prepMin: 16, tags: ['低钠高钙', '易消化保肌'],
+        tips: '鱼肉鲜嫩无刺、豆腐补钙，少盐清炖非常适合控压控糖人群',
+        ingredients: [
+          { name: '巴沙鱼/鳕鱼柳', grams: 160, cat: '肉蛋水产' },
+          { name: '嫩豆腐', grams: 150, cat: '乳品豆类' },
+          { name: '糙米杂粮饭(熟)', grams: 160, cat: '主食谷薯' },
+          { name: '菠菜', grams: 200, cat: '蔬菜水果' }
+        ]
+      },
+      {
+        id: 'ln_chicken_yam_soup', name: '山药胡萝卜清炖去皮鸡腿 + 糙米饭 + 娃娃菜', styles: ['balanced', 'high_protein'],
+        baseKcal: 525, p: 36, c: 56, f: 15, prepMin: 20, tags: ['温润滋养', '软烂护肌'],
+        tips: '撇去汤面浮油少放盐，鸡肉炖软好咀嚼，蛋白质吸收率高',
+        ingredients: [
+          { name: '去皮鸡腿肉', grams: 150, cat: '肉蛋水产' },
+          { name: '铁棍山药', grams: 120, cat: '主食谷薯' },
+          { name: '糙米杂粮饭(熟)', grams: 140, cat: '主食谷薯' },
+          { name: '娃娃菜+胡萝卜', grams: 220, cat: '蔬菜水果' }
+        ]
       }
     ],
     dinner: [
@@ -2211,6 +2340,17 @@ html, body {
           { name: '蒸土豆', grams: 160, cat: '主食谷薯' },
           { name: '生菜', grams: 120, cat: '蔬菜水果' }
         ]
+      },
+      {
+        id: 'dn_shrimp_egg_custard', name: '鲜虾仁嫩蒸蛋羹 + 清炒西兰花 + 蒸贝贝南瓜', styles: ['balanced', 'high_protein', 'low_carb'],
+        baseKcal: 405, p: 34, c: 38, f: 12, prepMin: 14, tags: ['极易消化', '低盐护睡'],
+        tips: '晚间无负担温热高蛋白餐，极少用油盐，有助于夜间深度睡眠',
+        ingredients: [
+          { name: '鲜虾仁', grams: 120, cat: '肉蛋水产' },
+          { name: '鸡蛋', grams: 110, cat: '肉蛋水产' },
+          { name: '西兰花', grams: 200, cat: '蔬菜水果' },
+          { name: '贝贝南瓜', grams: 150, cat: '主食谷薯' }
+        ]
       }
     ],
     snack: [
@@ -2275,19 +2415,69 @@ html, body {
           { name: '红心西柚', grams: 180, cat: '蔬菜水果' },
           { name: '85%黑巧克力', grams: 14, cat: '蔬菜水果' }
         ]
+      },
+      {
+        id: 'sn_warm_milk_walnut', name: '温热高钙低脂奶 + 原味核桃仁', styles: ['balanced', 'vegetarian', 'low_carb', 'high_protein'],
+        baseKcal: 160, p: 10, c: 12, f: 8, prepMin: 1, tags: ['补钙护骨', '健脑抗炎'],
+        tips: '下午或睡前 2 小时饮用温热牛奶补钙又助眠，核桃控制 2 颗即可',
+        ingredients: [
+          { name: '低脂纯牛奶', grams: 220, cat: '乳品豆类' },
+          { name: '原味核桃仁', grams: 12, cat: '蔬菜水果' }
+        ]
       }
     ]
   };
 
-  function filterPool(slotKey, dietStyle) {
-    var all = RECIPES[slotKey] || [];
-    var matched = [];
-    for (var i = 0; i < all.length; i++) {
-      if (all[i].styles.indexOf(dietStyle) !== -1) {
-        matched.push(all[i]);
-      }
+  // 不同年龄段食谱偏好规则（避免不适宜的生冷/重盐/难消化餐品，优先匹配年龄营养需求）
+  var AGE_RECIPE_RULES = {
+    youth: {
+      avoid: [],
+      prefer: ['bf_sandwich', 'bf_beef_burrito', 'bf_oat_egg', 'ln_chicken_rice', 'ln_beef_soba', 'ln_shrimp_quinoa', 'ln_poke_chicken', 'dn_chicken_konjac', 'sn_banana_milk', 'sn_whey_kiwi']
+    },
+    prime: {
+      avoid: [],
+      prefer: ['bf_lowcarb_omelette', 'bf_oat_egg', 'bf_beef_burrito', 'ln_salmon_potato', 'ln_lowcarb_beef', 'ln_shrimp_quinoa', 'ln_chicken_rice', 'dn_seabass_veg', 'dn_beef_tomato', 'dn_cod_broccoli', 'sn_yogurt_berry', 'sn_apple_almond']
+    },
+    mature: {
+      avoid: ['bf_jianbing_fit', 'ln_malatang_fit', 'dn_convenience_fit', 'dn_chicken_konjac', 'sn_jerky_tomato'],
+      prefer: ['bf_tofu_soup', 'bf_soymilk_yam', 'bf_millet_egg_milk', 'bf_oat_egg', 'ln_salmon_potato', 'ln_fish_tofu_stew', 'ln_chicken_yam_soup', 'ln_tofu_egg_veg', 'dn_seabass_veg', 'dn_shrimp_wintermelon', 'dn_tofu_mushroom', 'dn_shrimp_egg_custard', 'sn_warm_milk_walnut', 'sn_yogurt_berry', 'sn_apple_almond']
+    },
+    senior: {
+      avoid: ['bf_jianbing_fit', 'bf_sandwich', 'ln_malatang_fit', 'ln_poke_chicken', 'ln_shaxian_fit', 'dn_chicken_konjac', 'dn_convenience_fit', 'dn_sushi_edamame', 'sn_jerky_tomato', 'sn_darkchoc_grapefruit'],
+      prefer: ['bf_millet_egg_milk', 'bf_warm_oat_custard', 'bf_tofu_soup', 'bf_soymilk_yam', 'bf_oat_egg', 'ln_fish_tofu_stew', 'ln_chicken_yam_soup', 'ln_salmon_potato', 'ln_tofu_egg_veg', 'dn_shrimp_egg_custard', 'dn_seabass_veg', 'dn_shrimp_wintermelon', 'dn_tofu_mushroom', 'dn_beef_tomato', 'sn_warm_milk_walnut', 'sn_yogurt_berry', 'sn_banana_milk', 'sn_apple_almond']
     }
-    return matched.length >= 3 ? matched : all;
+  };
+
+  function filterPool(slotKey, dietStyle, ageTierId) {
+    var all = RECIPES[slotKey] || [];
+    var rules = AGE_RECIPE_RULES[ageTierId || 'youth'] || AGE_RECIPE_RULES.youth;
+
+    // 第一步：按饮食偏好筛
+    var styleMatched = [];
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].styles.indexOf(dietStyle) !== -1) styleMatched.push(all[i]);
+    }
+    var basePool = styleMatched.length >= 3 ? styleMatched : all.slice();
+
+    // 第二步：排除不适合当前年龄段的菜品（如银龄过滤生冷/重盐外食）
+    var ageFiltered = basePool.filter(function (r) {
+      return rules.avoid.indexOf(r.id) === -1;
+    });
+    if (ageFiltered.length < 3) {
+      ageFiltered = all.filter(function (r) {
+        return rules.avoid.indexOf(r.id) === -1;
+      });
+    }
+    if (ageFiltered.length === 0) ageFiltered = basePool;
+
+    // 第三步：将当前年龄段优先推荐的菜品排在前面
+    var preferred = [];
+    var others = [];
+    for (var j = 0; j < ageFiltered.length; j++) {
+      if (rules.prefer.indexOf(ageFiltered[j].id) !== -1) preferred.push(ageFiltered[j]);
+      else others.push(ageFiltered[j]);
+    }
+    return preferred.concat(others);
   }
 
   function scaleRecipe(recipe, targetKcal, slotMeta) {
@@ -2322,6 +2512,102 @@ html, body {
     };
   }
 
+  // 采购清单食材规范化与去重映射（合并“水煮鸡蛋/鸡蛋/卤蛋”、“鸡胸肉/鸡胸肉丝/熟鸡胸肉”等同类项）
+  var GROCERY_CANONICAL_RULES = [
+    { re: /鸡蛋|卤蛋|全蛋|蛋白$/, name: '鸡蛋', cat: '肉蛋水产', unitGrams: 55, unitText: '个' },
+    { re: /鸡胸/, name: '鸡胸肉', cat: '肉蛋水产' },
+    { re: /鸡腿/, name: '去皮鸡腿肉', cat: '肉蛋水产' },
+    { re: /牛肉干/, name: '原味风干牛肉干', cat: '肉蛋水产' },
+    { re: /牛肉|牛腱|牛里脊/, name: '瘦牛肉', cat: '肉蛋水产' },
+    { re: /猪里脊/, name: '猪里脊肉', cat: '肉蛋水产' },
+    { re: /虾仁|基围虾|大虾/, name: '鲜虾仁', cat: '肉蛋水产' },
+    { re: /虾皮/, name: '虾皮', cat: '肉蛋水产' },
+    { re: /紫菜/, name: '紫菜', cat: '蔬菜水果' },
+    { re: /三文鱼/, name: '三文鱼', cat: '肉蛋水产' },
+    { re: /鲈鱼/, name: '鲈鱼', cat: '肉蛋水产' },
+    { re: /巴沙鱼|鳕鱼/, name: '巴沙鱼/鳕鱼柳', cat: '肉蛋水产' },
+    { re: /糙米|杂粮饭|杂粮米|藜麦/, name: '糙米杂粮', cat: '主食谷薯' },
+    { re: /白米饭/, name: '大米', cat: '主食谷薯' },
+    { re: /小米南瓜/, name: '小米+老南瓜(熬粥)', cat: '主食谷薯' },
+    { re: /燕麦/, name: '纯燕麦片', cat: '主食谷薯' },
+    { re: /甜玉米|玉米/, name: '甜玉米', cat: '主食谷薯', unitGrams: 180, unitText: '根' },
+    { re: /红薯/, name: '红薯', cat: '主食谷薯' },
+    { re: /贝贝南瓜|南瓜/, name: '贝贝南瓜', cat: '主食谷薯' },
+    { re: /山药/, name: '铁棍山药', cat: '主食谷薯' },
+    { re: /土豆/, name: '土豆', cat: '主食谷薯' },
+    { re: /全麦吐司/, name: '全麦吐司', cat: '主食谷薯', unitGrams: 40, unitText: '片' },
+    { re: /全麦卷饼/, name: '全麦卷饼', cat: '主食谷薯' },
+    { re: /荞麦面/, name: '荞麦面', cat: '主食谷薯' },
+    { re: /魔芋/, name: '魔芋丝/魔芋结', cat: '主食谷薯' },
+    { re: /豆腐/, name: '豆腐(北豆腐/嫩豆腐)', cat: '乳品豆类' },
+    { re: /毛豆/, name: '毛豆', cat: '乳品豆类' },
+    { re: /希腊酸奶|酸奶/, name: '无糖希腊酸奶', cat: '乳品豆类' },
+    { re: /纯牛奶|低脂牛奶|脱脂奶|低脂奶/, name: '低脂纯牛奶', cat: '乳品豆类', isLiquid: true },
+    { re: /豆浆/, name: '无糖纯豆浆', cat: '乳品豆类', isLiquid: true },
+    { re: /乳清蛋白粉/, name: '乳清蛋白粉', cat: '乳品豆类' },
+    { re: /拿铁/, name: '无糖拿铁(外购)', cat: '乳品豆类', isLiquid: true },
+    { re: /美式|黑咖啡/, name: '美式黑咖啡', cat: '乳品豆类', isLiquid: true },
+    { re: /橄榄油/, name: '橄榄油', cat: '乳品豆类' },
+    { re: /油醋汁/, name: '低脂油醋汁', cat: '乳品豆类' },
+    { re: /西兰花/, name: '西兰花', cat: '蔬菜水果' },
+    { re: /菠菜/, name: '菠菜', cat: '蔬菜水果' },
+    { re: /生菜|油麦菜/, name: '生菜/油麦菜', cat: '蔬菜水果' },
+    { re: /番茄|西红柿|圣女果/, name: '番茄/圣女果', cat: '蔬菜水果' },
+    { re: /黄瓜/, name: '黄瓜', cat: '蔬菜水果' },
+    { re: /冬瓜/, name: '冬瓜', cat: '蔬菜水果' },
+    { re: /口蘑|香菇|金针菇|菌菇/, name: '菌菇(口蘑/香菇/金针菇)', cat: '蔬菜水果' },
+    { re: /娃娃菜|白灼青菜|清炒时蔬|绿叶蔬菜|青菜/, name: '绿叶青菜/娃娃菜', cat: '蔬菜水果' },
+    { re: /胡萝卜/, name: '胡萝卜', cat: '蔬菜水果' },
+    { re: /芦笋/, name: '芦笋', cat: '蔬菜水果' },
+    { re: /茄子/, name: '长茄子', cat: '蔬菜水果' },
+    { re: /黑木耳|木耳/, name: '黑木耳', cat: '蔬菜水果' },
+    { re: /彩椒/, name: '彩椒', cat: '蔬菜水果' },
+    { re: /洋葱/, name: '洋葱', cat: '蔬菜水果' },
+    { re: /蓝莓|草莓/, name: '莓果(蓝莓/草莓)', cat: '蔬菜水果' },
+    { re: /苹果/, name: '苹果', cat: '蔬菜水果', unitGrams: 200, unitText: '个' },
+    { re: /香蕉/, name: '香蕉', cat: '蔬菜水果', unitGrams: 110, unitText: '根' },
+    { re: /牛油果/, name: '牛油果', cat: '蔬菜水果' },
+    { re: /猕猴桃|奇异果/, name: '猕猴桃', cat: '蔬菜水果', unitGrams: 90, unitText: '个' },
+    { re: /西柚/, name: '红心西柚', cat: '蔬菜水果' },
+    { re: /巴旦木/, name: '原味巴旦木', cat: '蔬菜水果' },
+    { re: /核桃/, name: '原味核桃仁', cat: '蔬菜水果' },
+    { re: /黑巧克力/, name: '85%黑巧克力', cat: '蔬菜水果' }
+  ];
+
+  function splitCompoundIngredient(name, grams, cat) {
+    // 保留不需要拆分的整体名称
+    if (/巴沙鱼\/鳕鱼|乳清蛋白粉|脱脂\/低脂|杂粮煎饼|关东煮|寿司|味增/.test(name)) {
+      return [{ name: name, grams: grams, cat: cat }];
+    }
+    var parts = name.split(/\+|或/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (parts.length <= 1) return [{ name: name, grams: grams, cat: cat }];
+    var per = Math.max(10, Math.round((grams / parts.length) / 5) * 5);
+    return parts.map(function (p) { return { name: p, grams: per, cat: cat }; });
+  }
+
+  function canonicalizeIngredient(rawName, rawCat) {
+    for (var i = 0; i < GROCERY_CANONICAL_RULES.length; i++) {
+      var rule = GROCERY_CANONICAL_RULES[i];
+      if (rule.re.test(rawName)) {
+        return rule;
+      }
+    }
+    var cleaned = rawName
+      .replace(/\(.*?\)/g, '')
+      .replace(/^(水煮|清炒|白灼|焯水|凉拌|蒸|熟|新鲜|去皮卤|去皮烤|即食低脂)/, '')
+      .trim();
+    return { name: cleaned || rawName, cat: rawCat };
+  }
+
+  function formatGroceryQty(item) {
+    if (item.isLiquid) return item.grams + ' ml';
+    if (item.unitGrams && item.unitText) {
+      var cnt = Math.max(1, Math.round(item.grams / item.unitGrams));
+      return '约 ' + cnt + ' ' + item.unitText + ' (' + item.grams + 'g)';
+    }
+    return item.grams + ' g';
+  }
+
   function buildGroceryList(days) {
     var map = {};
     for (var d = 0; d < days.length; d++) {
@@ -2329,18 +2615,24 @@ html, body {
       for (var m = 0; m < meals.length; m++) {
         var ings = meals[m].ingredients || [];
         for (var k = 0; k < ings.length; k++) {
-          var ing = ings[k];
-          var key = ing.cat + '::' + ing.name;
-          if (!map[key]) {
-            map[key] = {
-              id: 'g_' + Object.keys(map).length,
-              name: ing.name,
-              cat: ing.cat,
-              grams: 0,
-              checked: false
-            };
+          var pieces = splitCompoundIngredient(ings[k].name, ings[k].grams, ings[k].cat);
+          for (var p = 0; p < pieces.length; p++) {
+            var canon = canonicalizeIngredient(pieces[p].name, pieces[p].cat);
+            var key = canon.name;
+            if (!map[key]) {
+              map[key] = {
+                id: 'g_' + Object.keys(map).length,
+                name: canon.name,
+                cat: canon.cat,
+                grams: 0,
+                unitGrams: canon.unitGrams || null,
+                unitText: canon.unitText || null,
+                isLiquid: !!canon.isLiquid,
+                checked: false
+              };
+            }
+            map[key].grams += pieces[p].grams;
           }
-          map[key].grams += ing.grams;
         }
       }
     }
@@ -2350,6 +2642,7 @@ html, body {
       var items = [];
       for (var key2 in map) {
         if (Object.prototype.hasOwnProperty.call(map, key2) && map[key2].cat === order[o]) {
+          map[key2].displayQty = formatGroceryQty(map[key2]);
           items.push(map[key2]);
         }
       }
@@ -2362,20 +2655,22 @@ html, body {
   }
 
   /**
-   * 生成一整周（7天）按热量精准缩放的个性化食谱
+   * 生成一整周（7天）按热量精准缩放、并按年龄段定制的个性化食谱
    */
   function generateWeeklyMealPlan(config) {
     var dailyCalorieTarget = Math.max(1150, Math.round(Number(config.dailyCalorieTarget) || 1550));
     var dietStyle = config.dietStyle || 'balanced';
+    var ageTierId = config.ageTierId || 'youth';
+    var ageTierLabel = config.ageTierLabel || '';
     var weekNumber = Math.max(1, Number(config.weekNumber) || 1);
-    var trainingDayIndices = config.trainingDayIndices || [0, 1, 2, 4, 5]; // 0=周一 .. 6=周日
-    var highPotassiumMode = !!config.highPotassiumMode; // 体重水肿反弹周偏重排水清淡
+    var trainingDayIndices = config.trainingDayIndices || [0, 1, 2, 4, 5];
+    var highPotassiumMode = !!config.highPotassiumMode;
 
     var pools = {
-      breakfast: filterPool('breakfast', dietStyle),
-      lunch: filterPool('lunch', dietStyle),
-      dinner: filterPool('dinner', dietStyle),
-      snack: filterPool('snack', dietStyle)
+      breakfast: filterPool('breakfast', dietStyle, ageTierId),
+      lunch: filterPool('lunch', dietStyle, ageTierId),
+      dinner: filterPool('dinner', dietStyle, ageTierId),
+      snack: filterPool('snack', dietStyle, ageTierId)
     };
 
     var days = [];
@@ -2384,8 +2679,10 @@ html, body {
 
     for (var d = 0; d < 7; d++) {
       var isTraining = trainingDayIndices.indexOf(d) !== -1;
-      // 碳循环微调：训练日略高，休息日略低，整周均值精准贴近 dailyCalorieTarget
-      var dayTarget = isTraining ? dailyCalorieTarget + 45 : dailyCalorieTarget - 95;
+      // 老年/中年碳波动更温和，青年/职场略大
+      var trainDelta = (ageTierId === 'senior' || ageTierId === 'mature') ? 25 : 45;
+      var restDelta = (ageTierId === 'senior' || ageTierId === 'mature') ? -45 : -95;
+      var dayTarget = isTraining ? dailyCalorieTarget + trainDelta : dailyCalorieTarget + restDelta;
       if (dayTarget < 1180) dayTarget = dailyCalorieTarget;
 
       var meals = [];
@@ -2396,11 +2693,9 @@ html, body {
         var pool = pools[meta.key];
         var idx = (offsetBase + d * 2 + s) % pool.length;
         var chosen = pool[idx];
-        // 避免与前一天重复
         if (pool.length > 1 && chosen.id === usedLast[meta.key]) {
           chosen = pool[(idx + 1) % pool.length];
         }
-        // 水肿排水模式下晚餐优先挑冬瓜/清蒸鲈鱼等低钠高钾菜
         if (highPotassiumMode && meta.key === 'dinner' && d % 2 === 0) {
           for (var p = 0; p < pool.length; p++) {
             if (pool[p].id === 'dn_shrimp_wintermelon' || pool[p].id === 'dn_seabass_veg') {
@@ -2434,6 +2729,8 @@ html, body {
     return {
       weekNumber: weekNumber,
       dietStyle: dietStyle,
+      ageTierId: ageTierId,
+      ageTierLabel: ageTierLabel,
       avgDailyKcal: Math.round(days.reduce(function (sum, x) { return sum + x.totals.kcal; }, 0) / 7),
       days: days,
       groceryList: buildGroceryList(days)
@@ -2441,12 +2738,13 @@ html, body {
   }
 
   /**
-   * 一键换餐：替换指定天、指定餐次为另一道同热量区间食谱
+   * 一键换餐：替换指定天、指定餐次为另一道符合当前年龄段和饮食风格的同热量食谱
    */
-  function swapMealInPlan(mealPlan, dayIndex, slotKey, dietStyle) {
+  function swapMealInPlan(mealPlan, dayIndex, slotKey, dietStyle, ageTierId) {
     if (!mealPlan || !mealPlan.days || !mealPlan.days[dayIndex]) return mealPlan;
     var day = mealPlan.days[dayIndex];
-    var pool = filterPool(slotKey, dietStyle || mealPlan.dietStyle || 'balanced');
+    var tier = ageTierId || mealPlan.ageTierId || 'youth';
+    var pool = filterPool(slotKey, dietStyle || mealPlan.dietStyle || 'balanced', tier);
     if (pool.length <= 1) pool = RECIPES[slotKey] || [];
 
     var slotMeta = null;
@@ -2497,6 +2795,8 @@ html, body {
     return {
       weekNumber: mealPlan.weekNumber,
       dietStyle: mealPlan.dietStyle,
+      ageTierId: tier,
+      ageTierLabel: mealPlan.ageTierLabel || '',
       avgDailyKcal: Math.round(nextDays.reduce(function (sum, x) { return sum + x.totals.kcal; }, 0) / 7),
       days: nextDays,
       groceryList: buildGroceryList(nextDays)
@@ -2549,18 +2849,101 @@ html, body {
     };
   }
 
+  function resolveAgeTierId(age, explicitTierId) {
+    if (explicitTierId) return explicitTierId;
+    var a = Number(age) || 26;
+    if (a >= 60) return 'senior';
+    if (a >= 45) return 'mature';
+    if (a >= 30) return 'prime';
+    return 'youth';
+  }
+
+  function buildSeniorTemplates(volumeFactor) {
+    var walkMin = Math.round(30 * Math.min(1.1, Math.max(0.9, volumeFactor)));
+    return [
+      {
+        type: 'strength', isTraining: true, title: '银龄上肢护肩与体态激活', focus: '肩背/手臂/防驼背',
+        warmup: '慢速肩关节环绕 + 扩胸呼吸 7 分钟',
+        cooldown: '手臂肩颈温和静态拉伸 6 分钟',
+        exercises: [
+          buildExercise('扶墙站姿俯卧撑', 3, '10-12次', 60, '胸/上肢', '双手撑墙与肩同宽，缓慢屈肘发力，全程自然呼吸不憋气', 3.5, 6, 40),
+          buildExercise('坐姿/站姿扩胸夹背（或轻弹力带划船）', 3, '12-15次', 60, '上背体态', '沉肩向后夹紧肩胛骨，改善含胸圆肩', 3.5, 6, 40),
+          buildExercise('坐姿水瓶侧平举与弯举', 2, '12次', 60, '肩臂', '手持 500ml 矿泉水瓶或轻哑铃，慢起慢落护关节', 3.4, 5, 40),
+          buildExercise('猫牛式/坐姿脊柱舒展', 2, '8次', 45, '腰背柔韧', '配合深吸气抬头、呼气含胸，温和放松脊柱', 2.5, 4, 40)
+        ]
+      },
+      {
+        type: 'cardio', isTraining: true, title: '稳态健步走（护心肺降血糖）', focus: '低冲击心肺 · 餐后控糖',
+        warmup: '脚踝膝盖轻柔活动 6 分钟',
+        cooldown: '小腿后侧与大腿温和拉伸 6 分钟',
+        exercises: [
+          buildExercise('平地健步走（公园/跑步机慢走）', 1, walkMin + '分钟', 0, '全身心肺', '抬头挺胸摆臂，速度保持微微出汗、能正常聊天的舒适区间', 4.0, walkMin, 120),
+          buildExercise('扶椅脚踝提踵放松', 2, '15次', 45, '小腿循环', '手轻扶椅背缓慢踮脚尖再落下，促进下肢静脉回流', 2.8, 4, 40)
+        ]
+      },
+      {
+        type: 'strength', isTraining: true, title: '下肢防跌与抗肌少力量', focus: '大腿/臀部/膝盖稳定',
+        warmup: '扶椅原地高抬腿慢踏步 7 分钟',
+        cooldown: '大腿前后与臀部柔和拉伸 6 分钟',
+        exercises: [
+          buildExercise('椅子辅助起坐（箱式深蹲）', 3, '10-12次', 70, '股四头肌/臀', '双脚与肩同宽，缓慢坐向稳固座椅再发力站起，抗肌少黄金动作', 4.2, 7, 45),
+          buildExercise('浅幅靠墙静蹲（护膝强化）', 3, '25-30秒', 70, '膝周肌群', '背部贴墙、膝盖不超过脚尖，仅下蹲至舒适浅角度即可', 3.8, 5, 30),
+          buildExercise('仰卧温和臀桥', 3, '12-15次', 60, '臀部/护腰', '脚跟发力轻抬骨盆，避免过度顶腰，自然呼气', 3.6, 5, 40),
+          buildExercise('扶椅侧抬腿（每侧）', 2, '12次', 50, '髋部稳定', '保持身体直立不侧歪，增强行走平衡能力', 3.2, 5, 40)
+        ]
+      },
+      {
+        type: 'recovery', isTraining: false, title: '舒展恢复日 · 八段锦/柔韧拉伸', focus: '放松筋骨 · 改善睡眠',
+        warmup: '腹式深呼吸 3 分钟',
+        cooldown: '全身拍打放松 3 分钟',
+        exercises: [
+          buildExercise('八段锦 / 太极舒展练习', 1, '15分钟', 0, '柔韧与气血', '动作柔和连贯，帮助降压减脂并缓解关节僵硬', 2.8, 15, 90),
+          buildExercise('饭后轻松散步', 1, '20分钟', 0, '日常代谢', '晚餐后 30 分钟散步有助于平稳餐后血糖', 3.0, 20, 60)
+        ]
+      },
+      {
+        type: 'circuit', isTraining: true, title: '平衡防跌 + 核心稳态训练', focus: '平衡力/核心稳定',
+        warmup: '原地慢踏步摆臂 6 分钟',
+        cooldown: '腰背与腿部温和放松 6 分钟',
+        exercises: [
+          buildExercise('扶椅单腿站立平衡（每侧）', 3, '20-30秒', 45, '防跌平衡', '单手轻搭稳固椅背，单腿微离地保持平衡，显著降低跌倒风险', 2.6, 5, 30),
+          buildExercise('坐姿交替提膝核心激活', 3, '16次', 50, '腹部核心', '坐直收腹缓慢交替抬起膝盖，无需躺地也能安全练核心', 3.4, 5, 40),
+          buildExercise('原地无跳跃踏步出拳', 3, '45秒', 50, '心肺活血', '双脚轻稳踏步配合轻快出拳，零冲击提升全身循环', 4.4, 5, 45),
+          buildExercise('墙面天使肩背舒展', 2, '10次', 45, '肩颈灵活', '背贴墙面缓慢上下滑动双臂，放松僵硬肩颈', 2.6, 4, 40)
+        ]
+      },
+      {
+        type: 'cardio', isTraining: true, title: '周末户外乐活健步/游泳', focus: '愉悦耐力 · 阳光补维D',
+        warmup: '关节温和预热 6 分钟',
+        cooldown: '下肢拉伸 6 分钟',
+        exercises: [
+          buildExercise('户外公园快走 / 游泳 / 骑行（任选）', 1, (walkMin + 5) + '分钟', 0, '全身温和燃脂', '在阳光充足时段户外散步快走，顺便合成维生素 D 帮助钙吸收', 4.2, walkMin + 5, 120)
+        ]
+      },
+      {
+        type: 'rest', isTraining: false, title: '完全休息 & 周复盘称重日', focus: '充分修复 · 迎接下一周',
+        warmup: '保证 7-8 小时充足睡眠',
+        cooldown: '睡前温水泡脚 15 分钟促循环',
+        exercises: [
+          buildExercise('居家轻松散步/伸懒腰', 1, '15分钟', 0, '温和恢复', '休息日让肌肉与关节充分修复，明天晨起空腹称重开启下一周！', 2.5, 15, 60)
+        ]
+      }
+    ];
+  }
+
   /**
-   * 生成一周（7天）科学分层训练计划
-   * 支持：居家徒手 / 居家哑铃 / 健身房；自动大体重护膝替换；随周数渐进超负荷或减载
+   * 生成一周（7天）按年龄段与器械科学分层的训练计划
+   * 支持：16-29青年 / 30-44职场 / 45-59中年护关节 / 60+银龄保肌防跌；自动大体重护膝替换
    */
   function generateWeeklyWorkoutPlan(config) {
     var equipment = config.equipment || 'bodyweight';
     var weightKg = Math.max(35, Number(config.weightKg) || 65);
-    var kneeProtection = !!config.kneeProtection;
+    var age = Number(config.age) || 26;
+    var ageTierId = resolveAgeTierId(age, config.ageTierId);
+    var kneeProtection = !!config.kneeProtection || ageTierId === 'mature' || ageTierId === 'senior';
     var weekNumber = Math.max(1, Number(config.weekNumber) || 1);
-    var intensityMod = config.intensityModifier || 'normal'; // 'deload' | 'normal' | 'boost'
+    var intensityMod = config.intensityModifier || 'normal';
 
-    // 4周微周期进阶：第1周适应、第2周强化、第3周突破、第4周主动减载恢复
     var cyclePhase = ((weekNumber - 1) % 4) + 1;
     var volumeFactor = 1.0;
     var phaseTitle = '基础适应期';
@@ -2578,17 +2961,31 @@ html, body {
       phaseTitle = '燃脂进阶期';
     }
 
-    var setBoost = volumeFactor >= 1.12 ? 1 : 0;
-    var cardioMinBase = Math.round(30 * volumeFactor);
+    // 中年组适当控制单次容量并延长组休，银龄组走专属安全防跌课表
+    if (ageTierId === 'mature') {
+      volumeFactor = Math.min(volumeFactor, 1.0);
+    }
+
+    var setBoost = (volumeFactor >= 1.12 && ageTierId !== 'mature' && ageTierId !== 'senior') ? 1 : 0;
+    var cardioMinBase = Math.round((ageTierId === 'mature' ? 28 : 30) * volumeFactor);
 
     function scaleSets(base) {
       if (volumeFactor < 0.9) return Math.max(2, base - 1);
       return base + setBoost;
     }
 
-    // 根据器械与护膝模式构建每日训练模板
-    var templates = [];
+    var ageTierMeta = {
+      youth: { label: '16-29岁 · 青年高效燃脂', note: '代谢活跃期，抗阻+心肺双效提升燃脂效率' },
+      prime: { label: '30-44岁 · 职场护肌抗久坐', note: '重点保住大肌群代谢，融入肩背与核心抗久坐动作' },
+      mature: { label: '45-59岁 · 护关节抗肌少', note: '已自动启用零跳跃护膝模式，延长热身与组休护关节保肌' },
+      senior: { label: '60+岁 · 银龄保肌防跌', note: '全程零跳跃低冲击，结合椅子辅助抗阻、防跌平衡与稳态健步' }
+    }[ageTierId];
 
+    // 根据年龄段、器械与护膝模式构建每日训练模板
+    var templates = [];
+    if (ageTierId === 'senior') {
+      templates = buildSeniorTemplates(volumeFactor);
+    } else {
     // 周一：上肢塑形 + 核心稳定
     if (equipment === 'gym') {
       templates.push({
@@ -2751,7 +3148,10 @@ html, body {
         buildExercise('次日晨起空腹称重并开启下一周重算', 1, '1分钟', 0, '周循环闭环', '在「周复盘」页面输入最新体重与身高，自动生成更贴合你当前状态的下周方案', 1.5, 2, 30)
       ]
     });
+    } // end non-senior templates
 
+    // 45-59 岁自动延长热身与组休时间护关节；30-44 岁强调久坐肩颈拉伸
+    var restExtra = ageTierId === 'mature' ? 15 : 0;
     var days = [];
     var weeklyTotalBurn = 0;
     var trainingDayIndices = [];
@@ -2769,12 +3169,13 @@ html, body {
         dayBurn += burn;
         exList.push(Object.assign({}, ex, {
           id: 'w' + weekNumber + '_d' + d + '_e' + i,
+          restSec: ex.restSec > 0 ? ex.restSec + restExtra : 0,
           estimatedKcal: burn
         }));
       }
 
       if (tpl.isTraining) {
-        dayMins += 10; // 热身+拉伸
+        dayMins += (ageTierId === 'mature' || ageTierId === 'senior') ? 13 : 10;
         dayBurn += calcBurn(2.8, weightKg, 10);
         trainingDayIndices.push(d);
       }
@@ -2788,8 +3189,8 @@ html, body {
         isTraining: tpl.isTraining,
         title: tpl.title,
         focus: tpl.focus,
-        warmup: tpl.warmup,
-        cooldown: tpl.cooldown,
+        warmup: ageTierId === 'mature' ? tpl.warmup.replace('5 分钟', '7 分钟（关节充分预热）') : tpl.warmup,
+        cooldown: ageTierId === 'prime' ? tpl.cooldown + ' + 肩颈久坐放松' : tpl.cooldown,
         totalDurationMin: dayMins,
         estimatedBurnKcal: round5(dayBurn),
         exercises: exList
@@ -2799,6 +3200,9 @@ html, body {
     return {
       weekNumber: weekNumber,
       equipment: equipment,
+      ageTierId: ageTierId,
+      ageTierLabel: ageTierMeta.label,
+      ageWorkoutNote: ageTierMeta.note,
       kneeProtection: kneeProtection,
       phaseTitle: phaseTitle,
       intensityModifier: intensityMod,
@@ -2996,6 +3400,8 @@ html, body {
     var nextWorkoutPlan = WorkoutPlanner.generateWeeklyWorkoutPlan({
       equipment: updatedProfile.equipment,
       weightKg: newWeightKg,
+      age: updatedProfile.age,
+      ageTierId: nextMetrics.ageTier.id,
       kneeProtection: nextMetrics.bmiInfo.kneeProtection,
       weekNumber: nextWeekNumber,
       intensityModifier: intensityModifier
@@ -3004,6 +3410,8 @@ html, body {
     var nextMealPlan = MealPlanner.generateWeeklyMealPlan({
       dailyCalorieTarget: nextMetrics.dailyCalorieTarget,
       dietStyle: updatedProfile.dietStyle,
+      ageTierId: nextMetrics.ageTier.id,
+      ageTierLabel: nextMetrics.ageTier.label,
       weekNumber: nextWeekNumber,
       trainingDayIndices: nextWorkoutPlan.trainingDayIndices,
       highPotassiumMode: highPotassiumMode
@@ -3224,6 +3632,8 @@ html, body {
     var workoutPlan = WorkoutPlanner.generateWeeklyWorkoutPlan({
       equipment: profile.equipment,
       weightKg: profile.weightKg,
+      age: profile.age,
+      ageTierId: metrics.ageTier.id,
       kneeProtection: metrics.bmiInfo.kneeProtection,
       weekNumber: 1,
       intensityModifier: 'normal'
@@ -3231,6 +3641,8 @@ html, body {
     var mealPlan = MealPlanner.generateWeeklyMealPlan({
       dailyCalorieTarget: metrics.dailyCalorieTarget,
       dietStyle: profile.dietStyle,
+      ageTierId: metrics.ageTier.id,
+      ageTierLabel: metrics.ageTier.label,
       weekNumber: 1,
       trainingDayIndices: workoutPlan.trainingDayIndices
     });
@@ -3585,6 +3997,64 @@ html, body {
   }
 
   /**
+   * 修改初始个人信息并重新生成当前周科学方案（不丢失历史打卡与周记录）
+   */
+  function updateProfileAndRegenerateWeek(state, profileInput) {
+    var today = getTodayISO();
+    var updated = {
+      nickname: (profileInput.nickname || state.profile.nickname || '轻周用户').trim(),
+      weightKg: Math.round((Number(profileInput.weightKg) || state.profile.weightKg) * 10) / 10,
+      heightCm: Math.round((Number(profileInput.heightCm) || state.profile.heightCm) * 10) / 10,
+      age: Math.round(Number(profileInput.age) || state.profile.age || 26),
+      gender: profileInput.gender === 'male' ? 'male' : 'female',
+      activityLevel: profileInput.activityLevel || state.profile.activityLevel || 'light',
+      pace: profileInput.pace || state.profile.pace || 'standard',
+      dietStyle: profileInput.dietStyle || state.profile.dietStyle || 'balanced',
+      equipment: profileInput.equipment || state.profile.equipment || 'bodyweight',
+      waistCm: profileInput.waistCm ? Number(profileInput.waistCm) : null,
+      customTargetKg: profileInput.customTargetKg ? Number(profileInput.customTargetKg) : null,
+      createdAt: state.profile.createdAt || today
+    };
+
+    state.profile = updated;
+    var week = state.currentWeek;
+    if ((state.weeklyHistory || []).length === 0 && week.weekNumber === 1) {
+      state.initialWeightKg = updated.weightKg;
+      week.startWeightKg = updated.weightKg;
+      week.startHeightCm = updated.heightCm;
+    }
+
+    var metrics = Science.computeScientificPlan(updated, {
+      adaptiveCalorieOffset: week.adaptiveOffset || 0,
+      startDate: week.startDate
+    });
+    var workoutPlan = WorkoutPlanner.generateWeeklyWorkoutPlan({
+      equipment: updated.equipment,
+      weightKg: updated.weightKg,
+      age: updated.age,
+      ageTierId: metrics.ageTier.id,
+      kneeProtection: metrics.bmiInfo.kneeProtection,
+      weekNumber: week.weekNumber,
+      intensityModifier: (week.workoutPlan && week.workoutPlan.intensityModifier) || 'normal'
+    });
+    var mealPlan = MealPlanner.generateWeeklyMealPlan({
+      dailyCalorieTarget: metrics.dailyCalorieTarget,
+      dietStyle: updated.dietStyle,
+      ageTierId: metrics.ageTier.id,
+      ageTierLabel: metrics.ageTier.label,
+      weekNumber: week.weekNumber,
+      trainingDayIndices: workoutPlan.trainingDayIndices
+    });
+
+    week.metrics = metrics;
+    week.workoutPlan = workoutPlan;
+    week.mealPlan = mealPlan;
+    state.groceryChecked = {};
+    recordWeight(state, updated.weightKg, today, 'profile_edit');
+    return state;
+  }
+
+  /**
    * 执行周复盘：归档本周数据 + 调用自适应引擎生成下一周食谱和训练计划
    */
   function completeWeekAndAdvance(state, checkInInput) {
@@ -3686,6 +4156,7 @@ html, body {
     getDaysElapsedInWeek: getDaysElapsedInWeek,
     createEmptyDayLog: createEmptyDayLog,
     createInitialState: createInitialState,
+    updateProfileAndRegenerateWeek: updateProfileAndRegenerateWeek,
     ensureDayLog: ensureDayLog,
     computeDayCalorieSummary: computeDayCalorieSummary,
     computeWeekSummary: computeWeekSummary,
@@ -3865,6 +4336,7 @@ html, body {
 
   var ui = {
     tab: 'home',
+    editingProfile: false,
     planSubTab: 'meal',
     selectedPlanDay: 0,
     convSubTab: 'single',
@@ -4006,15 +4478,18 @@ html, body {
     var topTitle = document.getElementById('topbarTitle');
     var topSub = document.getElementById('topbarSubtitle');
 
-    if (!state) {
+    var editQuickBtn = document.getElementById('openEditProfileQuickBtn');
+    if (!state || ui.editingProfile) {
       tabbar.classList.add('hidden');
-      topTitle.textContent = '轻周计划';
-      topSub.textContent = '科学定制第 1 周减脂方案';
+      topTitle.textContent = ui.editingProfile ? '修改个人信息' : '轻周计划';
+      topSub.textContent = ui.editingProfile ? '修改后自动重算本周食谱与训练' : '科学定制第 1 周减脂方案';
+      if (editQuickBtn) editQuickBtn.textContent = ui.editingProfile ? '← 返回' : '改资料';
       main.innerHTML = renderOnboarding();
       bindOnboardingEvents();
       return;
     }
 
+    if (editQuickBtn) editQuickBtn.textContent = '改资料';
     tabbar.classList.remove('hidden');
     var tabButtons = tabbar.querySelectorAll('.tab-item');
     for (var i = 0; i < tabButtons.length; i++) {
@@ -4057,11 +4532,32 @@ html, body {
     });
   }
 
+  function openEditInitialProfile() {
+    if (!state || !state.profile) return;
+    var p = state.profile;
+    ui.onboardingDraft = {
+      nickname: p.nickname || '轻周用户',
+      gender: p.gender || 'female',
+      age: p.age || 26,
+      heightCm: p.heightCm || 165,
+      weightKg: p.weightKg || 66,
+      waistCm: p.waistCm ? String(p.waistCm) : '',
+      activityLevel: p.activityLevel || 'light',
+      pace: p.pace || 'standard',
+      dietStyle: p.dietStyle || 'balanced',
+      equipment: p.equipment || 'bodyweight',
+      customTargetKg: p.customTargetKg ? String(p.customTargetKg) : ''
+    };
+    ui.editingProfile = true;
+    document.getElementById('appMain').scrollTop = 0;
+    render();
+  }
+
   function renderOnboardingHeroInner(p) {
     var goalText = p.weeksToGoal > 0 ? ('预计约 ' + p.weeksToGoal + ' 周达标 · 每周 -' + p.expectedWeeklyLossKg + 'kg') : '健康体重区间 · 建议均衡塑形';
     return (
       '<div class="hero-top">' +
-      '  <span class="hero-kicker">实时科学处方</span>' +
+      '  <span class="hero-kicker">' + esc(p.ageTier.label) + '</span>' +
       '  <span class="hero-pill tabular">BMI ' + p.bmiInfo.bmi + ' · ' + p.bmiInfo.label + '</span>' +
       '</div>' +
       '<div class="hero-main">' +
@@ -4076,6 +4572,7 @@ html, body {
       '    <div style="font-size:11.5px;opacity:0.85;margin-top:4px" class="tabular">每日缺口 -' + p.dailyDeficitTarget + ' kcal</div>' +
       '  </div>' +
       '</div>' +
+      '<div style="font-size:11.5px;opacity:0.88;margin-top:10px;line-height:1.45">饮食：' + esc(p.ageTier.dietTag) + ' · 训练：' + esc(p.ageTier.workoutTag) + '</div>' +
       '<div class="hero-metrics tabular">' +
       '  <div class="hm-cell"><div class="hm-val">' + p.bmr + '</div><div class="hm-lbl">基础代谢 BMR</div></div>' +
       '  <div class="hm-cell"><div class="hm-val">' + p.tdee + '</div><div class="hm-lbl">每日消耗 TDEE</div></div>' +
@@ -4096,8 +4593,10 @@ html, body {
 
       '<div class="card">' +
       '  <div class="sec-head">' +
-      '    <div class="sec-title">输入当前身体数据</div>' +
-      '    <button type="button" class="btn-ghost" id="loadSampleBtn">载入示例体验</button>' +
+      '    <div class="sec-title">' + (ui.editingProfile ? '修改初始个人信息' : '输入当前身体数据') + '</div>' +
+      (ui.editingProfile
+        ? '<button type="button" class="btn-ghost" id="cancelEditProfileBtn">取消返回</button>'
+        : '<button type="button" class="btn-ghost" id="loadSampleBtn">载入示例体验</button>') +
       '  </div>' +
       '  <div class="form-group">' +
       '    <div class="seg-choice">' +
@@ -4167,7 +4666,10 @@ html, body {
       '  </div>' +
       '</details>' +
 
-      '<button class="btn btn-primary btn-block" id="startPlanBtn" type="button" style="height:48px;font-size:15px">生成第 1 周食谱与训练计划</button>'
+      '<button class="btn btn-primary btn-block" id="startPlanBtn" type="button" style="height:48px;font-size:15px">' +
+      (ui.editingProfile ? '保存修改并重新生成本周食谱与训练' : '生成第 1 周食谱与训练计划') +
+      '</button>' +
+      (ui.editingProfile ? '<button class="btn btn-outline btn-block" id="cancelEditProfileBtnBottom" type="button" style="margin-top:8px">不保存，直接返回</button>' : '')
     );
   }
 
@@ -4204,29 +4706,37 @@ html, body {
     bindInp('obDiet', 'dietStyle', true);
     bindInp('obEquip', 'equipment', true);
 
-    document.getElementById('loadSampleBtn').addEventListener('click', function () {
-      state = Store.createInitialState({
-        nickname: '体验档案',
-        gender: 'female',
-        age: 27,
-        heightCm: 165,
-        weightKg: 68.5,
-        waistCm: 80,
-        activityLevel: 'light',
-        pace: 'standard',
-        dietStyle: 'balanced',
-        equipment: 'bodyweight'
+    var sampleBtn = document.getElementById('loadSampleBtn');
+    if (sampleBtn) {
+      sampleBtn.addEventListener('click', function () {
+        state = Store.createInitialState({
+          nickname: '体验档案',
+          gender: 'female',
+          age: 27,
+          heightCm: 165,
+          weightKg: 68.5,
+          waistCm: 80,
+          activityLevel: 'light',
+          pace: 'standard',
+          dietStyle: 'balanced',
+          equipment: 'bodyweight'
+        });
+        var today = Store.getTodayISO();
+        var log = Store.ensureDayLog(state, today);
+        log.mealsChecked = { breakfast: true, lunch: true };
+        log.waterMl = 1000;
+        log.habits = { no_sugar: true };
+        ui.selectedPlanDay = Store.getDayIndexInWeek(state.currentWeek, today);
+        syncWeeklyDraftFromState();
+        saveState();
+        showToast('已载入示例档案，立即体验');
+        render();
       });
-      var today = Store.getTodayISO();
-      var log = Store.ensureDayLog(state, today);
-      log.mealsChecked = { breakfast: true, lunch: true };
-      log.waterMl = 1000;
-      log.habits = { no_sugar: true };
-      ui.selectedPlanDay = Store.getDayIndexInWeek(state.currentWeek, today);
-      syncWeeklyDraftFromState();
-      saveState();
-      showToast('已载入示例档案，立即体验');
-      render();
+    }
+
+    ['cancelEditProfileBtn', 'cancelEditProfileBtnBottom'].forEach(function (id) {
+      var cb = document.getElementById(id);
+      if (cb) cb.addEventListener('click', function () { ui.editingProfile = false; render(); });
     });
 
     document.getElementById('startPlanBtn').addEventListener('click', function () {
@@ -4243,6 +4753,17 @@ html, body {
       d.dietStyle = document.getElementById('obDiet').value;
       d.equipment = document.getElementById('obEquip').value;
       d.customTargetKg = document.getElementById('obCustomTarget').value;
+
+      if (ui.editingProfile && state) {
+        state = Store.updateProfileAndRegenerateWeek(state, d);
+        ui.editingProfile = false;
+        ui.selectedPlanDay = Store.getDayIndexInWeek(state.currentWeek, Store.getTodayISO());
+        syncWeeklyDraftFromState();
+        saveState();
+        showToast('个人信息已更新，食谱与训练已按新资料重算');
+        render();
+        return;
+      }
 
       state = Store.createInitialState(d);
       ui.selectedPlanDay = Store.getDayIndexInWeek(state.currentWeek, Store.getTodayISO());
@@ -4449,7 +4970,8 @@ html, body {
     document.querySelectorAll('[data-quick-swap]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var dayIdx = Store.getDayIndexInWeek(state.currentWeek, today);
-        state.currentWeek.mealPlan = MealPlanner.swapMealInPlan(state.currentWeek.mealPlan, dayIdx, btn.dataset.quickSwap, state.profile.dietStyle);
+        var tierId = (state.currentWeek.metrics.ageTier && state.currentWeek.metrics.ageTier.id) || 'youth';
+        state.currentWeek.mealPlan = MealPlanner.swapMealInPlan(state.currentWeek.mealPlan, dayIdx, btn.dataset.quickSwap, state.profile.dietStyle, tierId);
         saveState();
         showToast('已替换同热量食谱');
         render();
@@ -4633,7 +5155,7 @@ html, body {
                 '<div class="clean-row ' + (ck ? 'done' : '') + '">' +
                 '  <button type="button" class="check-circle" data-grocery-name="' + esc(it.name) + '">' + (ck ? '✓' : '') + '</button>' +
                 '  <div class="cr-body"><div class="cr-title">' + esc(it.name) + '</div></div>' +
-                '  <span class="sec-meta tabular">' + it.grams + 'g</span>' +
+                '  <span class="sec-meta tabular">' + esc(it.displayQty || (it.grams + ' g')) + '</span>' +
                 '</div>'
               );
             }).join('') +
@@ -4661,11 +5183,15 @@ html, body {
     if (ui.planSubTab === 'meal') {
       var mDay = week.mealPlan.days[dayIdx];
       var mDate = Store.getDateForWeekdayInWeek(week, dayIdx).slice(5);
+      var ageTier = week.metrics.ageTier || Science.getAgeTier(state.profile.age);
       return (
         seg + dayStrip +
-        '<div class="progress-strip" style="padding:12px 16px">' +
-        '  <div><span style="font-size:18px;font-weight:800" class="tabular">' + mDay.totals.kcal + ' kcal</span><span class="sec-meta tabular" style="margin-left:8px">' + mDay.dayName + ' (' + mDate + ') · 蛋 ' + mDay.totals.protein + 'g · 碳 ' + mDay.totals.carbs + 'g</span></div>' +
-        '  <span class="tag ' + (mDay.isTrainingDay ? 'tag-green' : 'tag-gray') + '">' + mDay.dayTag + '</span>' +
+        '<div class="progress-strip" style="padding:12px 16px;flex-direction:column;align-items:stretch;gap:6px">' +
+        '  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+        '    <div><span style="font-size:18px;font-weight:800" class="tabular">' + mDay.totals.kcal + ' kcal</span><span class="sec-meta tabular" style="margin-left:8px">' + mDay.dayName + ' (' + mDate + ') · 蛋 ' + mDay.totals.protein + 'g · 碳 ' + mDay.totals.carbs + 'g</span></div>' +
+        '    <span class="tag ' + (mDay.isTrainingDay ? 'tag-green' : 'tag-gray') + '">' + mDay.dayTag + '</span>' +
+        '  </div>' +
+        '  <div class="muted-note" style="font-size:11.5px">已按 <strong>' + esc(ageTier.label) + '</strong> 适配：' + esc(ageTier.dietTag) + '</div>' +
         '</div>' +
         '<div class="card">' +
         '  <div class="clean-list">' +
@@ -4709,7 +5235,11 @@ html, body {
       '    </div>' +
       (isToday ? '<button type="button" class="btn btn-primary btn-xs" id="finishAllExBtn">' + (todayLog.workoutDone ? '已完赛 ✓' : '一键打卡') + '</button>' : '<span class="tag tag-gray">' + esc(wPlan.phaseTitle) + '</span>') +
       '  </div>' +
-      (wPlan.kneeProtection ? '<div style="margin-bottom:8px"><span class="tag tag-blue">已自动启用大体重护膝无跳跃动作</span></div>' : '') +
+      '  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
+      (wPlan.ageTierLabel ? '<span class="tag tag-green">' + esc(wPlan.ageTierLabel) + '</span>' : '') +
+      (wPlan.kneeProtection ? '<span class="tag tag-blue">护膝无跳跃保护</span>' : '') +
+      '  </div>' +
+      (wPlan.ageWorkoutNote ? '<div class="muted-note" style="margin-bottom:6px">' + esc(wPlan.ageWorkoutNote) + '</div>' : '') +
       '  <div class="muted-note" style="padding:8px 0;border-bottom:1px solid var(--line)">热身：' + esc(wDay.warmup) + '</div>' +
       '  <div class="clean-list">' +
       wDay.exercises.map(function (ex, idx) {
@@ -4743,7 +5273,8 @@ html, body {
     });
     document.querySelectorAll('[data-swap-meal]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        state.currentWeek.mealPlan = MealPlanner.swapMealInPlan(state.currentWeek.mealPlan, ui.selectedPlanDay, btn.dataset.swapMeal, state.profile.dietStyle);
+        var tierId = (state.currentWeek.metrics.ageTier && state.currentWeek.metrics.ageTier.id) || 'youth';
+        state.currentWeek.mealPlan = MealPlanner.swapMealInPlan(state.currentWeek.mealPlan, ui.selectedPlanDay, btn.dataset.swapMeal, state.profile.dietStyle, tierId);
         saveState();
         showToast('已换成同热量新食谱');
         render();
@@ -5200,6 +5731,7 @@ html, body {
       '    </div>' +
       '  </div>' +
       '  <button type="button" class="btn btn-primary btn-block" id="runWeeklyAdaptBtn" style="height:46px">完成复盘 · 生成第 ' + (week.weekNumber + 1) + ' 周新计划</button>' +
+      '  <button type="button" class="btn btn-outline btn-block" id="returnEditInitialBtn" style="margin-top:8px">输错了？一键返回修改初始个人信息</button>' +
       '</div>' +
 
       (lastReport
@@ -5304,7 +5836,8 @@ html, body {
       });
     });
 
-    document.getElementById('editPrefsBtn').addEventListener('click', openEditPrefsModal);
+    document.getElementById('returnEditInitialBtn').addEventListener('click', openEditInitialProfile);
+    document.getElementById('editPrefsBtn').addEventListener('click', openEditInitialProfile);
     document.getElementById('exportBackupBtn').addEventListener('click', function () {
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       var url = URL.createObjectURL(blob);
@@ -5408,10 +5941,14 @@ html, body {
     document.getElementById('closeQuickGuideBtn').addEventListener('click', closeModal);
   });
 
-  document.getElementById('openWeeklyQuickBtn').addEventListener('click', function () {
-    if (!state) { showToast('请先完成基础建档'); return; }
-    ui.tab = 'weekly';
-    render();
+  document.getElementById('openEditProfileQuickBtn').addEventListener('click', function () {
+    if (!state) { showToast('当前就在信息录入页'); return; }
+    if (ui.editingProfile) {
+      ui.editingProfile = false;
+      render();
+    } else {
+      openEditInitialProfile();
+    }
   });
 
   render();
