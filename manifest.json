@@ -1,0 +1,25 @@
+{
+  "name": "轻周计划 FitWeek · 科学周循环减脂",
+  "short_name": "轻周计划",
+  "description": "科学算法定制目标体重、每周动态生成食谱与训练计划、热量缺口监测、食物热量换算与每日打卡记录",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F6F8",
+  "theme_color": "#0D9668",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon-144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
